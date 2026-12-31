@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import os
 from collections.abc import Sequence
 
 from rag_eval_mini import _core
@@ -44,7 +46,7 @@ class DenseRetriever:
     name = "dense"
 
     def __init__(self, texts: Sequence[str], model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
-                 batch_size: int = 64, encoder=None):
+                 batch_size: int = 64, encoder=None, cache_dir: str | None = None):
         import faiss
         import numpy as np
 
@@ -54,7 +56,20 @@ class DenseRetriever:
             encoder = SentenceTransformer(model_name, device="cpu")
         self.encoder = encoder
         self.batch_size = batch_size
-        emb = np.asarray(self._encode(texts), dtype="float32")
+        emb = None
+        cache_fp = None
+        if cache_dir:
+            # Document embeddings are deterministic for a fixed model and text list; caching them
+            # makes reruns (for example a new metric) cost seconds instead of CPU-minutes.
+            h = hashlib.sha1(model_name.encode() + b"\0" + "\0".join(texts).encode("utf-8")).hexdigest()
+            cache_fp = os.path.join(cache_dir, f"{h}.npy")
+            if os.path.exists(cache_fp):
+                emb = np.load(cache_fp)
+        if emb is None:
+            emb = np.asarray(self._encode(texts), dtype="float32")
+            if cache_fp:
+                os.makedirs(cache_dir, exist_ok=True)
+                np.save(cache_fp, emb)
         self.index = faiss.IndexFlatIP(emb.shape[1])
         self.index.add(emb)
 

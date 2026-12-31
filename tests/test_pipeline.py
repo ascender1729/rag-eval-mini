@@ -108,3 +108,15 @@ def test_end_to_end_synthetic(tmp_path):
 def test_per_query_metrics_missing_query_scores_zero():
     pq = run.per_query_metrics({}, {"q": {"d": 1}}, ["q"])
     assert pq["ndcg@10"] == [0.0] and pq["hit@10"] == [0.0]
+
+
+def test_dense_embedding_cache_roundtrip(tmp_path):
+    from rag_eval_mini.retrieve import DenseRetriever
+
+    texts = ["vitamin d fracture", "statins cholesterol"]
+    a = DenseRetriever(texts, encoder=BagEncoder(), cache_dir=str(tmp_path))
+    assert len(list(tmp_path.iterdir())) == 1
+    b = DenseRetriever(texts, encoder=BagEncoder(), cache_dir=str(tmp_path))
+    assert a.search(["statins"], 2) == b.search(["statins"], 2)
+    hits = a.search(["statins"], 5)[0]
+    assert len(hits) == 2 and hits[0][0] == 1  # k is capped at the index size

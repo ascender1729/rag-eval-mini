@@ -115,6 +115,8 @@ def main(argv: Sequence[str] | None = None) -> None:
     ap.add_argument("--chunks", nargs="+", default=["full", "128", "256"], help="'full' or word counts")
     ap.add_argument("--overlap", type=int, default=32)
     ap.add_argument("--retrievers", nargs="+", default=["bm25", "dense"], choices=["bm25", "dense"])
+    ap.add_argument("--threads", type=int, default=4, help="torch CPU threads for the dense encoder")
+    ap.add_argument("--emb-cache", default="data/emb_cache", help="document-embedding cache dir ('' to disable)")
     ap.add_argument("--table", metavar="RESULTS_JSON", help="print the markdown table for a results file and exit")
     a = ap.parse_args(argv)
     if a.table:
@@ -126,7 +128,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     from rag_eval_mini.retrieve import Bm25Retriever, DenseRetriever
 
     chunks = [None if c == "full" else int(c) for c in a.chunks]
-    factories = {"bm25": lambda t: Bm25Retriever(t), "dense": lambda t: DenseRetriever(t)}
+    if "dense" in a.retrievers:
+        import torch
+
+        torch.set_num_threads(a.threads)
+    factories = {"bm25": lambda t: Bm25Retriever(t),
+                 "dense": lambda t: DenseRetriever(t, cache_dir=a.emb_cache or None)}
     t0 = time.perf_counter()
     ds = load_scifact()
     res = evaluate(ds, {r: factories[r] for r in a.retrievers}, chunks, a.overlap)
@@ -134,7 +141,7 @@ def main(argv: Sequence[str] | None = None) -> None:
                      "analyzer": "lowercase, alnum split, Lucene English stopwords, Snowball English stemmer"},
                      "dense_model": "sentence-transformers/all-MiniLM-L6-v2 (CPU, max_seq_length default)",
                      "faiss_index": "IndexFlatIP over L2-normalised embeddings", "pooling": "max over chunks",
-                     "bootstrap": {"n": N_BOOT, "seed": SEED, "unit": "query"}, "python": platform.python_version(),
+                     "bootstrap": {"n": N_BOOT, "seed": SEED, "unit": "query"}, "torch_threads": a.threads, "python": platform.python_version(),
                      "platform": platform.platform()}
     res["wall_seconds"] = round(time.perf_counter() - t0, 1)
     import os
