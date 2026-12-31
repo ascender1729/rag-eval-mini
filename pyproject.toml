@@ -1,0 +1,31 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "rag-eval-mini"
+version = "0.1.0"
+description = "Small retrieval evaluation harness: Rust metrics core, BM25 and FAISS retrievers, interval estimates"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = ["numpy>=1.26", "pandas>=2.0", "pyarrow>=15", "huggingface_hub>=0.24", "PyStemmer>=2.2"]
+
+[project.optional-dependencies]
+dense = ["faiss-cpu>=1.8", "sentence-transformers>=3.0"]
+dev = ["pytest>=8", "coverage>=7.5", "maturin>=1.7,<2"]
+
+[project.scripts]
+rag-eval-mini = "rag_eval_mini.run:main"
+
+[tool.maturin]
+python-source = "python"
+module-name = "rag_eval_mini._core"
+features = ["python"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["rag_eval_mini"]
+branch = true

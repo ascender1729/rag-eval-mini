@@ -15,3 +15,4 @@ hf-cache/
 results/*.log
 results/run_log.txt
 results/*_per_query*.json
+*.pdb
