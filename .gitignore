@@ -1,0 +1,17 @@
+.venv/
+target/
+__pycache__/
+*.pyc
+*.pyd
+*.so
+.pytest_cache/
+.coverage
+htmlcov/
+lcov.info
+# Downloaded data and model caches never go in git (SciFact licence; size).
+data/
+.hf/
+hf-cache/
+results/*.log
+results/run_log.txt
+results/*_per_query*.json

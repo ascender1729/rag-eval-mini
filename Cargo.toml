@@ -1,0 +1,22 @@
+[package]
+name = "rag_eval_core"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Retrieval metrics, interval estimates and a small BM25 scorer"
+publish = false
+
+[lib]
+name = "rag_eval_core"
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+# Built by maturin only; plain `cargo test` stays free of a Python link step.
+python = ["dep:pyo3"]
+
+[dependencies]
+pyo3 = { version = "0.25", features = ["extension-module", "abi3-py39"], optional = true }
+
+[profile.release]
+lto = "thin"
